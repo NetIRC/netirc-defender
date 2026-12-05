@@ -15,6 +15,7 @@ dnsbl.conf
 regexp_akill.conf
 deny_version.conf
 version_whitelist.conf
+spamurl.conf
 glines.conf
 killchans.conf
 

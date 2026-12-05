@@ -914,6 +914,10 @@ sub idle_timers {
 		eval { Modules::Scan::killchan::handle_expire() };
 		print "[idle_timers] killchan::handle_expire: $@" if $@;
 	}
+	if (defined &Modules::Scan::spamurl::handle_expire) {
+		eval { Modules::Scan::spamurl::handle_expire() };
+		print "[idle_timers] spamurl::handle_expire: $@" if $@;
+	}
 }
 
 sub poll {

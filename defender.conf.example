@@ -55,11 +55,12 @@ mail=irc@example.org
 #   version      — CTCP VERSION + deny_version.conf (before dnsbl avoids waiting on RBL before CTCP)
 #   dnsbl        — G-line if client IPv4 is listed (needs datadir/dnsbl.conf); gethostbyname per zone is synchronous
 # regexp_akill is documented in README but not loaded here by default; add it to the list below if needed.
+# spamurl — channel PRIVMSG/NOTICE text patterns → auto G-line (rotating nick/ident/IP spam); needs spamurl.conf
 # CTCP VERSION is ON only if the name "version" appears below.
 # version needs datadir/deny_version.conf (tab-separated rules) to enforce G/K policy.
 # dnsbl — copy dnsbl.conf.example to datadir/dnsbl.conf (one RBL zone per block; see example file)
 # Keep conn_average before dnsbl (and any scan_user G-line module) so join-rate stats stay correct.
-modules=conn_average,verbose,version,dnsbl,flood,nickflood,killchan,message,gline,ipinfo,whois,seen
+modules=conn_average,verbose,version,dnsbl,flood,nickflood,killchan,message,gline,ipinfo,whois,seen,spamurl
 
 # -----------------------------------------------------------------------------
 # 6. Paths and persistent counters
@@ -108,6 +109,13 @@ control_channel_line_delay_ms=300
 # gline — extra nicks (comma-separated, case-insensitive) that cannot be G-lined by nick.
 # Built-in defaults include Undernet-style X, C and E, plus ChanServ, NickServ, MemoServ, etc.
 #gline_protect_nicks=Global,MyCustomService
+
+# spamurl — default G-line length when a channel message matches a pattern (seconds; 60..604800)
+spamurl_gline_sec=86400
+# spamurl — reject patterns shorter than this (avoids accidental broad matches)
+spamurl_min_pattern_len=4
+# spamurl — channels the bot must join to see PRIVMSG (comma-separated). Required for enforcement.
+#spamurl_watch_channels=#help,#lobby
 
 # conn_average — max sign-ons per minute before GLOBOPS (+ optional duplicate on control channel); 0 = disabled
 conn_average_max=30

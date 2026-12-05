@@ -1,0 +1,19 @@
+# spamurl.conf — channel spam text patterns (Perl regex, case-insensitive)
+#
+# Copy to datadir as spamurl.conf (same folder as deny_version.conf).
+# Or manage live with: spamurl add / del / list  (on the control channel; oper only).
+#
+# Format (tab-separated):
+#   <pattern>	<duration_sec>	<reason>
+# Duration may also be written as 1h / 12h / 1d / 7d when using the channel command.
+# Blank lines and # comments are ignored.
+#
+# Tips:
+#   - Escape dots in domains:  evil\.example\.com
+#   - Prefer specific URLs/domains over broad .* patterns
+#   - Module scans channel PRIVMSG/NOTICE (not the Defender control channel)
+#   - Opers / services / the bot itself are never G-lined by this module
+#
+# Examples (replace with the real spam domain/URL you see):
+# https?://(?:www\.)?spam-domain\.example/\S*	86400	spam url
+# spam-domain\.example	86400	spam domain

@@ -156,7 +156,7 @@ See the top of `checkD.sh` for `CHECKD_LOG`, `CHECKD_DEBUG`, and `CHECKD_LOG_EVE
 
 - **`defender.conf`** — hub `server` / `port` / `password`, `linktype=p10`, service identity (`servername`, `sid`, …), `channel` (control channel for operator commands), `modules=…`, paths, thresholds. On connect, **`verbose`** + **`version`** `scan_user` are always run before other modules (so **`dnsbl`** does not delay “Signed on” or CTCP VERSION); on quit / join / part / kill / nick change, **`verbose`** runs before the rest so **`seen`** (disk) and other hooks do not delay “Signed off” and similar lines. Optional **`control_channel_line_delay_ms`** spaces consecutive **PRIVMSG** to the control channel and **`globops`** when sends are within ~1.5s; **unset means no delay** (older trees mistakenly reused **`ipinfo_line_delay_ms`** for that — it is not used by **`ipinfo`** here). Automatic profile switch is controlled by **`attack_mode_auto`**, **`attack_mode_enter_conn_per_min`**, **`attack_mode_hold_sec`**. **dnsbl** reads **`dnsbl_cache_ttl`**, **`dnsbl_query_timeout_sec`**, **`dnsbl_cb_trigger_conn_per_min`**, **`dnsbl_cb_trigger_timeouts_per_min`**, **`dnsbl_cb_cooldown_sec`**, **`dnsbl_backlog_skip_ttl_sec`** plus `attack_...` overrides. **ipinfo** reads **`ipinfo_token`**, **`ipinfo_cache_ttl_sec`**, **`ipinfo_burst_limit`**, **`ipinfo_burst_window_sec`**, **`ipinfo_http_timeout_sec`** (see `defender.conf.example`).
 - **`defender.conf` is not committed** (see `.gitignore`); use **`defender.conf.example`** as the template.
-- **Under `datadir`** (see `datadir=` in `defender.conf`), usually not committed: `dnsbl.conf`, `regexp_akill.conf`, `glines.conf`, `killchans.conf`, `deny_version.conf`, `version_whitelist.conf`, `defender_persistent_counters.v1`, `seen_state.sto` (from the **seen** module). **Beside `defender.pl`:** `defender.conf`, **`defender.pid`**, and (if `logto=Text`) the file at **`logpath`** — often the same folder as `datadir`, but paths are independent. Templates: **`defender.conf.example`** → **`defender.conf`** next to **`defender.pl`**; **`deny_version.conf.example`**, **`version_whitelist.conf.example`**, **`dnsbl.conf.example`**, **`regexp_akill.conf.example`** → **`datadir`** with the names above. A commented `cgiirc.conf` may live at the project root in this tree; the running service reads **`$datadir/cgiirc.conf`** (create or copy there if you use the **cgiirc** module). Optional: **`seen_max_entries`** in `defender.conf` (default 10000) limits last-seen records.
+- **Under `datadir`** (see `datadir=` in `defender.conf`), usually not committed: `dnsbl.conf`, `regexp_akill.conf`, `glines.conf`, `killchans.conf`, `deny_version.conf`, `version_whitelist.conf`, `spamurl.conf`, `defender_persistent_counters.v1`, `seen_state.sto` (from the **seen** module). **Beside `defender.pl`:** `defender.conf`, **`defender.pid`**, and (if `logto=Text`) the file at **`logpath`** — often the same folder as `datadir`, but paths are independent. Templates: **`defender.conf.example`** → **`defender.conf`** next to **`defender.pl`**; **`deny_version.conf.example`**, **`version_whitelist.conf.example`**, **`spamurl.conf.example`**, **`dnsbl.conf.example`**, **`regexp_akill.conf.example`** → **`datadir`** with the names above. A commented `cgiirc.conf` may live at the project root in this tree; the running service reads **`$datadir/cgiirc.conf`** (create or copy there if you use the **cgiirc** module). Optional: **`seen_max_entries`** in `defender.conf` (default 10000) limits last-seen records.
 
 ## Control channel & commands
 
@@ -205,6 +205,7 @@ Only modules **listed** in `defender.conf` are active. Names must match `Modules
 | **whois** | Snapshot from the P10 client cache (not the IRCd’s full `/WHOIS`): user/host, IP, account if known, sign-on, server, channels, privileges. The command also requests live IRCd WHOIS **away** (`301`), **idle** (`317`) and **account** (`330`) and prints them when received. | **`whois <nick>`** or **`whois nick <nick>`** — **oper**. |
 | **seen** | Last **quit** / **kill** for a nick, or **online** from the P10 cache (server/channels). For online users it can trigger live IRCd **away** lookup to correct stale pre-link away state. Changing nick **removes** the old nick from last-seen. | **`seen <nick>`** — **oper**; `datadir/seen_state.sto` (pruned, persisted). |
 | **cgiirc** | Detects unauthorised CGI:IRC via VERSION notices; optional `cgiirc.conf` whitelist. | None (automatic). |
+| **spamurl** | Watches channel PRIVMSG/NOTICE for saved regex patterns (spam URLs/domains). On match, G-lines the sender’s real IP (preferred) or host — works when nick/ident/IP rotate. Skips opers/services/bot. File: `spamurl.conf`. | **`spamurl add <pattern> [duration] <reason>`**, **`spamurl del <pattern>`**, **`spamurl list`** — **oper**. |
 
 To see the **exact** help string a module registers, use **`help <module>`** on the control channel (same text as in the bot output).
 
@@ -217,6 +218,7 @@ To see the **exact** help string a module registers, use **`help <module>`** on 
 - **DNSBL not triggering:** confirm `datadir/dnsbl.conf` exists, zones are valid, and your network is allowed to query those RBL providers.
 - **Service not staying up:** use `./defender.sh status` and (optionally) cron with `checkD.sh` as watchdog.
 - **GeoIP / ipinfo issues:** validate `ipinfo_token` and timeout/rate settings in `defender.conf`.
+- **Rotating spam (new nick/IP each time):** enable **`spamurl`** in `modules=`, add the spam URL/domain with `spamurl add`, then `status spamurl`.
 
 ## Project layout (high level)
 
@@ -233,6 +235,7 @@ To see the **exact** help string a module registers, use **`help <module>`** on 
 | `defender.conf.example` | Config template: copy to **`defender.conf`** in the **same directory as `defender.pl`** (not necessarily `datadir`; see `datadir=` for policy files) |
 | `deny_version.conf.example` | Template for the **version** module’s `deny_version.conf` in `datadir` |
 | `version_whitelist.conf.example` | Template for IP/host exemptions from `deny_version` G/K (`version_whitelist.conf` in `datadir`) |
+| `spamurl.conf.example` | Template for channel spam URL/text patterns (`spamurl.conf` in `datadir`) |
 | `dnsbl.conf.example` | Template for **`dnsbl.conf`** (Config::General: RBL zones, `duration`, `reason`, `<reply>`) |
 | `regexp_akill.conf.example` | Template for **`regexp_akill.conf`** (tab: regex, reason); use only if **`regexp_akill`** is in `modules=` |
 
